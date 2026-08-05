@@ -21,6 +21,8 @@ interface ScheduleEvent {
   유형: EventType
   장소?: string
   메모?: string
+  등록자?: string
+  수정자?: string
 }
 
 const eventTypeColors: Record<EventType, string> = {
@@ -135,7 +137,7 @@ export default function SchedulePage() {
         ? await fetch(`/api/calendar/${editing.id}?cal=${editing.calendar}`, {
             method: 'PATCH',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(formData),
+            body: JSON.stringify({ ...formData, 등록자: editing.등록자 }),
           })
         : await fetch('/api/calendar', {
             method: 'POST',
@@ -326,6 +328,7 @@ export default function SchedulePage() {
                         {event.장소}
                       </span>
                     )}
+                    {event.등록자 && <span>등록: {event.등록자}</span>}
                   </div>
                 </div>
                 <span className="text-xs px-2 py-1 rounded bg-white bg-opacity-50">
@@ -434,6 +437,12 @@ export default function SchedulePage() {
               className="w-full px-3 py-2 border rounded-lg"
             />
           </div>
+          {editing && (editing.등록자 || editing.수정자) && (
+            <p className="text-xs text-gray-400">
+              {editing.등록자 && <>등록: {editing.등록자}</>}
+              {editing.수정자 && <> · 마지막 수정: {editing.수정자}</>}
+            </p>
+          )}
           <div className="flex justify-between pt-4 border-t">
             {editing && (
               <button
