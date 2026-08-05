@@ -126,9 +126,14 @@ export interface GoogleEventInput {
   eventType: string; // 작업 | 미팅 | 납품 | 기타
   location?: string;
   memo?: string;
+  createdBy?: string; // 등록한 직원 (이메일 또는 이름)
+  updatedBy?: string; // 마지막 수정한 직원
 }
 
 function toGoogleEvent(input: GoogleEventInput) {
+  const privateProps: Record<string, string> = { eventType: input.eventType };
+  if (input.createdBy) privateProps.createdBy = input.createdBy;
+  if (input.updatedBy) privateProps.updatedBy = input.updatedBy;
   return {
     summary: input.title,
     location: input.location || undefined,
@@ -141,7 +146,7 @@ function toGoogleEvent(input: GoogleEventInput) {
       dateTime: `${input.date}T${input.endTime}:00`,
       timeZone: 'Asia/Seoul',
     },
-    extendedProperties: { private: { eventType: input.eventType } },
+    extendedProperties: { private: privateProps },
   };
 }
 
@@ -176,7 +181,9 @@ export async function listEvents(timeMin: string, timeMax: string) {
           description?: string;
           start?: { dateTime?: string; date?: string };
           end?: { dateTime?: string; date?: string };
-          extendedProperties?: { private?: { eventType?: string } };
+          extendedProperties?: {
+            private?: { eventType?: string; createdBy?: string; updatedBy?: string };
+          };
         }>;
       };
       return data.items.map((ev) => {
@@ -194,6 +201,8 @@ export async function listEvents(timeMin: string, timeMax: string) {
             (key === '미팅' ? '미팅' : '기타'),
           장소: ev.location ?? '',
           메모: ev.description ?? '',
+          등록자: ev.extendedProperties?.private?.createdBy ?? '',
+          수정자: ev.extendedProperties?.private?.updatedBy ?? '',
         };
       });
     }),
